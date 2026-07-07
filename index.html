@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Get Out of the Boks</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f7; color: #1a1a1a; min-height: 100vh; }
+.app { max-width: 420px; margin: 0 auto; min-height: 100vh; background: #f5f5f7; }
+.header { background: #1a1a1a; color: white; padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; }
+.logo-text { font-size: 15px; font-weight: 700; color: white; line-height: 1.2; }
+.logo-accent { color: #e63946; }
+.nav { display: flex; background: white; border-bottom: 0.5px solid #e0e0e0; position: sticky; top: 0; z-index: 10; }
+.nav-btn { flex: 1; padding: 10px 4px; font-size: 12px; border: none; background: none; cursor: pointer; color: #888; display: flex; flex-direction: column; align-items: center; gap: 3px; -webkit-appearance: none; }
+.nav-btn.active { color: #e63946; border-bottom: 2px solid #e63946; }
+.nav-btn i { font-size: 18px; }
+.screen { display: none; padding: 16px; }
+.screen.active { display: block; }
+.card { background: white; border-radius: 12px; border: 0.5px solid #e0e0e0; padding: 16px; margin-bottom: 12px; }
+.lesson-card { background: white; border-radius: 12px; border: 0.5px solid #e0e0e0; padding: 14px 16px; margin-bottom: 8px; }
+.lesson-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+.lesson-day { font-size: 15px; font-weight: 500; }
+.lesson-time { font-size: 13px; color: #888; }
+.spots-bar { height: 6px; border-radius: 3px; background: #e0e0e0; margin: 8px 0; overflow: hidden; }
+.spots-fill { height: 100%; border-radius: 3px; transition: width 0.3s; }
+.spots-fill.ok { background: #2d9b6e; }
+.spots-fill.bijna { background: #d4a017; }
+.spots-fill.vol { background: #e63946; }
+.spots-text { font-size: 12px; color: #888; }
+.lesson-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.week-header { display: flex; align-items: center; gap: 10px; margin: 18px 0 8px; }
+.week-badge { background: #1a1a1a; color: white; font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 20px; white-space: nowrap; }
+.week-line { flex: 1; height: 0.5px; background: #e0e0e0; }
+.btn { padding: 8px 16px; border-radius: 8px; border: 0.5px solid #ccc; font-size: 13px; cursor: pointer; background: white; color: #1a1a1a; font-family: inherit; -webkit-appearance: none; }
+.btn:active { transform: scale(0.98); }
+.btn-primary { background: #e63946; color: white; border-color: #e63946; }
+.btn-danger { background: #fff0f0; color: #c0392b; border-color: #f5c6c6; }
+.btn-sm { padding: 6px 12px; font-size: 12px; }
+.btn-full { width: 100%; text-align: center; display: block; }
+.saldo-badge { background: #e63946; color: white; border-radius: 20px; padding: 3px 10px; font-size: 12px; font-weight: 500; }
+.saldo-badge.laag { background: #d4a017; }
+.saldo-badge.leeg { background: #888; }
+.member-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 0.5px solid #e0e0e0; }
+.member-row:last-child { border-bottom: none; }
+.member-avatar { width: 34px; height: 34px; border-radius: 50%; background: #1a1a1a; color: white; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 500; margin-right: 10px; flex-shrink: 0; }
+.member-info { flex: 1; min-width: 0; }
+.member-name { font-size: 14px; font-weight: 500; }
+.member-type { font-size: 11px; color: #888; }
+.tag { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 20px; white-space: nowrap; }
+.tag-abo { background: #fde8ea; color: #a3202a; }
+.tag-strip { background: #f0f0f0; color: #555; }
+.tag-verlopen { background: #ffe0e0; color: #c0392b; }
+.tag-bijna { background: #fff3cd; color: #856404; }
+.input-group { margin-bottom: 12px; }
+.input-group label { display: block; font-size: 12px; color: #888; margin-bottom: 4px; }
+.input-group input, .input-group select { width: 100%; padding: 10px 12px; border-radius: 8px; border: 0.5px solid #ccc; background: white; color: #1a1a1a; font-family: inherit; font-size: 16px; -webkit-appearance: none; appearance: none; }
+.toast { position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%); background: #1a1a1a; color: white; padding: 10px 20px; border-radius: 10px; font-size: 13px; opacity: 0; transition: opacity 0.3s; pointer-events: none; white-space: nowrap; z-index: 999; }
+.toast.show { opacity: 1; }
+.toast.error { background: #e63946; }
+.toast.ok { background: #2d9b6e; }
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 100; align-items: flex-end; justify-content: center; }
+.modal-overlay.open { display: flex; }
+.modal { background: white; border-radius: 20px 20px 0 0; padding: 24px 20px; width: 100%; max-width: 420px; max-height: 90vh; overflow-y: auto; }
+.modal h3 { font-size: 16px; font-weight: 500; margin-bottom: 16px; }
+.modal-actions { display: flex; gap: 8px; margin-top: 16px; }
+.enrolled-chip { display: inline-flex; align-items: center; gap: 6px; background: #f5f5f5; border-radius: 20px; padding: 4px 10px; font-size: 12px; margin: 3px; }
+.enrolled-chip button { background: none; border: none; cursor: pointer; color: #888; font-size: 14px; line-height: 1; }
+.stat-row { display: flex; gap: 10px; margin-bottom: 16px; }
+.stat-card { flex: 1; background: #f5f5f7; border-radius: 10px; padding: 12px; text-align: center; }
+.stat-num { font-size: 24px; font-weight: 500; color: #e63946; }
+.stat-lbl { font-size: 11px; color: #888; margin-top: 2px; }
+.warning-banner { background: #fff8e6; border: 0.5px solid #d4a017; border-radius: 8px; padding: 10px 12px; font-size: 12px; color: #854f0b; margin-bottom: 10px; display: flex; gap: 8px; align-items: flex-start; }
+.danger-banner { background: #fff0f0; border: 0.5px solid #e63946; border-radius: 8px; padding: 10px 12px; font-size: 12px; color: #a3202a; margin-bottom: 10px; display: flex; gap: 8px; align-items: flex-start; }
+.section-label { font-size: 11px; font-weight: 500; color: #888; text-transform: uppercase; letter-spacing: 0.5px; margin: 16px 0 8px; }
+.geldigheid-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-top: 0.5px solid #f0f0f0; margin-top: 8px; font-size: 13px; }
+.geldigheid-label { color: #888; }
+.loader { display: flex; align-items: center; justify-content: center; padding: 40px; flex-direction: column; gap: 12px; color: #888; font-size: 14px; }
+.spinner { width: 28px; height: 28px; border: 3px solid #e0e0e0; border-top-color: #e63946; border-radius: 50%; animation: spin 0.7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.login-wrap { padding: 40px 24px 24px; }
+.login-logo { text-align: center; margin-bottom: 28px; }
+.login-gloves { font-size: 44px; margin-bottom: 10px; }
+.login-brand { font-size: 26px; font-weight: 800; color: #1a1a1a; letter-spacing: -0.5px; line-height: 1.1; }
+.login-brand span { color: #e63946; }
+.login-tagline { font-size: 12px; color: #aaa; margin-top: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+.search-box { position: relative; margin-bottom: 8px; }
+.search-box input { width: 100%; padding: 14px 16px 14px 46px; border-radius: 14px; border: 1px solid #ddd; background: white; color: #1a1a1a; font-family: inherit; font-size: 16px; outline: none; -webkit-appearance: none; appearance: none; }
+.search-box input:focus { border-color: #e63946; box-shadow: 0 0 0 3px rgba(230,57,70,0.1); }
+.search-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #aaa; font-size: 20px; pointer-events: none; }
+.suggest-list { background: white; border-radius: 14px; border: 0.5px solid #e0e0e0; overflow: hidden; margin-top: 8px; }
+.suggest-item { display: flex; align-items: center; gap: 12px; padding: 14px 16px; cursor: pointer; border-bottom: 0.5px solid #f0f0f0; }
+.suggest-item:last-child { border-bottom: none; }
+.suggest-item:active { background: #fdf0f0; }
+.suggest-avatar { width: 40px; height: 40px; border-radius: 50%; background: #1a1a1a; color: white; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; flex-shrink: 0; }
+.suggest-name { font-size: 16px; font-weight: 500; }
+.suggest-type { font-size: 12px; color: #888; }
+.no-result { padding: 24px; text-align: center; color: #aaa; font-size: 14px; }
+.pin-screen { padding: 32px 24px; text-align: center; }
+.pin-screen h2 { font-size: 18px; font-weight: 600; margin-bottom: 4px; }
+.pin-screen p { font-size: 13px; color: #888; margin-bottom: 28px; }
+.pin-dots { display: flex; justify-content: center; gap: 14px; margin-bottom: 32px; }
+.pin-dot { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #ccc; background: transparent; transition: all 0.15s; }
+.pin-dot.filled { background: #e63946; border-color: #e63946; }
+.pin-dot.error { background: #e63946; border-color: #e63946; animation: shake 0.3s; }
+.pin-numpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; max-width: 280px; margin: 0 auto; }
+.pin-key { height: 64px; border-radius: 50%; border: none; background: white; font-size: 22px; font-weight: 500; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,0.1); color: #1a1a1a; -webkit-appearance: none; display: flex; align-items: center; justify-content: center; width: 100%; }
+.pin-key:active { background: #f0f0f0; transform: scale(0.95); }
+.pin-key.del { font-size: 18px; background: transparent; box-shadow: none; color: #888; }
+.pin-key.empty { background: transparent; box-shadow: none; cursor: default; }
+.pin-back { margin-top: 20px; background: none; border: none; color: #888; font-size: 14px; cursor: pointer; font-family: inherit; }
+@keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header" id="main-header" style="display:none">
+    <div>
+      <div style="font-size:10px;opacity:0.5;margin-bottom:2px;text-transform:uppercase;letter-spacing:0.5px">welkom,</div>
+      <div id="header-name" style="font-size:16px;font-weight:600"></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <div id="header-saldo"></div>
+      <div class="logo-text">Get Out<br><span class="logo-accent">of the Boks</span></div>
+    </div>
+  </div>
+  <nav class="nav" id="main-nav" style="display:none">
+    <button class="nav-btn active" onclick="showScreen('lessen')" id="nav-lessen"><i class="ti ti-calendar-event"></i>lessen</button>
+    <button class="nav-btn" onclick="showScreen('mijn')" id="nav-mijn"><i class="ti ti-user"></i>mijn account</button>
+    <button class="nav-btn" onclick="showScreen('admin')" id="nav-admin" style="display:none"><i class="ti ti-settings"></i>beheer</button>
+    <button class="nav-btn" onclick="showScreen('proefles')" id="nav-proefles" style="display:none"><i class="ti ti-user-plus"></i>proefles</button>
+  </nav>
+
+  <div id="screen-login" style="display:block">
+    <div class="login-wrap">
+      <div class="login-logo">
+        <div class="login-gloves">🥊</div>
+        <div class="login-brand">Get Out<br><span>of the Boks</span></div>
+        <div class="login-tagline">Bokstherapie · Klarenbeek</div>
+      </div>
+      <div class="search-box">
+        <i class="ti ti-search search-icon"></i>
+        <input type="text" id="login-search" placeholder="Typ je naam..."
+          autocomplete="off" autocorrect="off" autocapitalize="words"
+          spellcheck="false" inputmode="text" oninput="filterLeden()" />
+      </div>
+      <div id="suggest-list"></div>
+    </div>
+  </div>
+
+  <div id="screen-pin" style="display:none">
+    <div class="pin-screen">
+      <h2 id="pin-naam"></h2>
+      <p>Voer je pincode in</p>
+      <div class="pin-dots" id="pin-dots">
+        <div class="pin-dot" id="d0"></div><div class="pin-dot" id="d1"></div>
+        <div class="pin-dot" id="d2"></div><div class="pin-dot" id="d3"></div>
+      </div>
+      <div class="pin-numpad">
+        <button class="pin-key" onclick="pinKey('1')">1</button>
+        <button class="pin-key" onclick="pinKey('2')">2</button>
+        <button class="pin-key" onclick="pinKey('3')">3</button>
+        <button class="pin-key" onclick="pinKey('4')">4</button>
+        <button class="pin-key" onclick="pinKey('5')">5</button>
+        <button class="pin-key" onclick="pinKey('6')">6</button>
+        <button class="pin-key" onclick="pinKey('7')">7</button>
+        <button class="pin-key" onclick="pinKey('8')">8</button>
+        <button class="pin-key" onclick="pinKey('9')">9</button>
+        <div class="pin-key empty"></div>
+        <button class="pin-key" onclick="pinKey('0')">0</button>
+        <button class="pin-key del" onclick="pinDel()"><i class="ti ti-backspace"></i></button>
+      </div>
+      <button class="pin-back" onclick="terugNaarZoeken()">← Andere naam</button>
+    </div>
+  </div>
+
+  <div id="screen-lessen" class="screen"><div id="lessen-list"></div></div>
+  <div id="screen-mijn" class="screen"><div id="mijn-content"></div></div>
+  <div id="screen-admin" class="screen"><div id="admin-content"></div></div>
+  <div id="screen-proefles" class="screen"><div id="proefles-content"></div></div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="modal-overlay" id="modal-overlay" onclick="closeModal()">
+  <div class="modal" onclick="event.stopPropagation()" id="modal-content"></div>
+</div>
+
+<script>
+// ── SUPABASE CONFIG ──
+const SUPABASE_URL = 'https://npdznujmtwhxgwqaiepn.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5wZHpudWptdHdoeGd3cWFpZXBuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMyNTE3MjksImV4cCI6MjA5ODgyNzcyOX0.B4G6Dwmd-U2GvhMyxgLNZPpDM7-8oabfw1v0AyUyIEs';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const DAGEN_NL = ['Zondag','Maandag','Dinsdag','Woensdag','Donderdag','Vrijdag','Zaterdag'];
+
+let currentUser = null;
+let pinCandidate = null;
+let pinInput = '';
+let alleLeden = [];
+let alleLessen = [];
+let cancelMinuten = 60;
+
+// ── INIT ──
+async function init() {
+  const { data: instellingen } = await sb.from('instellingen').select('*').limit(1).single();
+  if (instellingen) cancelMinuten = instellingen.cancel_minuten;
+  const { data: leden } = await sb.from('leden').select('*').order('naam');
+  if (leden) alleLeden = leden;
+}
+init();
+
+// ── DATUM HELPERS ──
+function vandaag() { return new Date().toISOString().slice(0,10); }
+function dagNaamVanDatum(datum) { return DAGEN_NL[new Date(datum+'T12:00:00').getDay()]; }
+function weekNummer(datum) {
+  const d = new Date(datum+'T12:00:00');
+  const start = new Date(d.getFullYear(),0,1);
+  const dag = d.getDay()===0?7:d.getDay();
+  const startDag = start.getDay()===0?7:start.getDay();
+  const dagVanJaar = Math.floor((d-start)/86400000)+1;
+  return Math.ceil((dagVanJaar+startDag-1)/7);
+}
+function voegMaandenToe(datum, maanden) {
+  const d = new Date(datum); d.setMonth(d.getMonth()+maanden);
+  return d.toISOString().slice(0,10);
+}
+function dagenverschil(datum) {
+  const nu = new Date(); nu.setHours(0,0,0,0);
+  return Math.round((new Date(datum)-nu)/86400000);
+}
+function formatDatum(datum) {
+  if (!datum) return '—';
+  const [y,m,d] = datum.split('-'); return `${d}-${m}-${y}`;
+}
+function geldigheidsStatus(lid) {
+  let einddatum = null;
+  if (lid.type==='abo'&&lid.abo_einde) einddatum=lid.abo_einde;
+  if (lid.type==='strip'&&lid.strip_einde) einddatum=lid.strip_einde;
+  if (!einddatum) return {status:'geen'};
+  const dagen = dagenverschil(einddatum);
+  if (dagen<0) return {status:'verlopen',dagen,label:`Verlopen op ${formatDatum(einddatum)}`};
+  if (dagen<=14) return {status:'bijna',dagen,label:`Verloopt over ${dagen} dag${dagen===1?'':'en'} (${formatDatum(einddatum)})`};
+  return {status:'ok',dagen,label:`Geldig t/m ${formatDatum(einddatum)}`};
+}
+
+// ── TOAST ──
+function toast(msg,type='') {
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.className='toast show '+type;
+  clearTimeout(el._t); el._t=setTimeout(()=>el.className='toast',2500);
+}
+
+function loader(container) {
+  document.getElementById(container).innerHTML=`<div class="loader"><div class="spinner"></div>Laden...</div>`;
+}
+
+// ── LOGIN ──
+function filterLeden() {
+  const q=document.getElementById('login-search').value.trim().toLowerCase();
+  const list=document.getElementById('suggest-list');
+  if (q.length<1){list.innerHTML='';return;}
+  const matches=alleLeden.filter(l=>l.naam.toLowerCase().startsWith(q));
+  if (!matches.length){list.innerHTML='<div class="suggest-list"><div class="no-result">Geen lid gevonden</div></div>';return;}
+  list.innerHTML=`<div class="suggest-list">${matches.map(l=>`
+    <div class="suggest-item" onclick="kiesLid(${l.id})">
+      <div class="suggest-avatar">${l.initialen}</div>
+      <div><div class="suggest-name">${l.naam}</div>
+      <div class="suggest-type">${l.is_admin?'Coach / beheer':l.type==='abo'?'Abonnement':'Strippenkaart'}</div></div>
+    </div>`).join('')}</div>`;
+}
+
+function kiesLid(id) {
+  pinCandidate=alleLeden.find(l=>l.id===id);
+  if (!pinCandidate) return;
+  pinInput=''; updatePinDots();
+  document.getElementById('pin-naam').textContent=pinCandidate.naam;
+  document.getElementById('screen-login').style.display='none';
+  document.getElementById('screen-pin').style.display='block';
+}
+
+function pinKey(digit) {
+  if (pinInput.length>=4) return;
+  pinInput+=digit; updatePinDots();
+  if (pinInput.length===4) setTimeout(checkPin,120);
+}
+function pinDel(){pinInput=pinInput.slice(0,-1);updatePinDots();}
+function updatePinDots(){for(let i=0;i<4;i++)document.getElementById('d'+i).className='pin-dot'+(i<pinInput.length?' filled':'');}
+
+function checkPin() {
+  if (pinInput===pinCandidate.pin) {
+    loginLid(pinCandidate);
+  } else {
+    for(let i=0;i<4;i++) document.getElementById('d'+i).className='pin-dot error';
+    setTimeout(()=>{pinInput='';updatePinDots();toast('Pincode onjuist','error');},500);
+  }
+}
+
+function terugNaarZoeken() {
+  pinCandidate=null;pinInput='';
+  document.getElementById('login-search').value='';
+  document.getElementById('suggest-list').innerHTML='';
+  document.getElementById('screen-pin').style.display='none';
+  document.getElementById('screen-login').style.display='block';
+}
+
+function loginLid(lid) {
+  currentUser=lid;
+  document.getElementById('screen-pin').style.display='none';
+  document.getElementById('main-header').style.display='flex';
+  document.getElementById('main-nav').style.display='flex';
+  document.getElementById('header-name').textContent=lid.naam;
+  if (!lid.is_admin) updateSaldoBadge();
+  if (lid.is_admin) {
+    document.getElementById('nav-admin').style.display='flex';
+    document.getElementById('nav-proefles').style.display='flex';
+  }
+  showScreen('lessen');
+}
+
+function updateSaldoBadge() {
+  const s=currentUser.saldo;
+  document.getElementById('header-saldo').innerHTML=
+    `<span class="saldo-badge ${s<=2?'laag':''} ${s===0?'leeg':''}">${s} beurten</span>`;
+}
+
+// ── NAVIGATIE ──
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('screen-'+name).classList.add('active');
+  document.getElementById('nav-'+name).classList.add('active');
+  if (name==='lessen') renderLessen();
+  if (name==='mijn') renderMijn();
+  if (name==='admin') renderAdmin();
+  if (name==='proefles') renderProefles();
+}
+
+function isLate(les) {
+  const start=new Date(les.datum+'T'+les.tijd);
+  return (start-new Date())/60000<cancelMinuten;
+}
+
+// ── LESSEN ──
+async function renderLessen() {
+  loader('lessen-list');
+  const {data:lessen} = await sb.from('lessen').select('*, inschrijvingen(lid_id)').order('datum').order('tijd');
+  const list=document.getElementById('lessen-list');
+  if (!lessen||!lessen.length){
+    list.innerHTML='<div class="card" style="text-align:center;color:#aaa;padding:32px 16px;margin-top:16px"><i class="ti ti-calendar-off" style="font-size:32px;display:block;margin-bottom:8px"></i>Geen lessen gepland</div>';
+    return;
+  }
+  alleLessen=lessen;
+  let html=''; let huidigWeek=null;
+  lessen.forEach(les=>{
+    const week=weekNummer(les.datum);
+    const weekKey=les.datum.slice(0,4)+'-W'+week;
+    if (weekKey!==huidigWeek){
+      huidigWeek=weekKey;
+      html+=`<div class="week-header"><span class="week-badge">Week ${week}</span><div class="week-line"></div></div>`;
+    }
+    const ingeschreven=les.inschrijvingen||[];
+    const bezet=ingeschreven.length;
+    const pct=Math.round((bezet/les.max_deelnemers)*100);
+    const kleur=pct>=100?'vol':pct>=67?'bijna':'ok';
+    const isIn=ingeschreven.some(i=>i.lid_id===currentUser.id);
+    const vol=bezet>=les.max_deelnemers&&!isIn;
+    const late=isLate(les);
+    const namen=ingeschreven.map(i=>alleLeden.find(l=>l.id===i.lid_id)?.naam||'').filter(Boolean).join(', ');
+    html+=`<div class="lesson-card">
+      <div class="lesson-header">
+        <div><div class="lesson-day">${dagNaamVanDatum(les.datum)} ${formatDatum(les.datum)}</div>
+        <div class="lesson-time"><i class="ti ti-clock" style="font-size:13px;vertical-align:-1px"></i> ${les.tijd.slice(0,5)} – ${berekenEindtijd(les.tijd.slice(0,5), les.duur)} · ${les.duur} min</div></div>
+        ${isIn?'<span class="tag tag-abo">ingeschreven</span>':vol?'<span class="tag" style="background:#f0f0f0;color:#888">vol</span>':''}
+      </div>
+      <div class="spots-bar"><div class="spots-fill ${kleur}" style="width:${Math.min(pct,100)}%"></div></div>
+      <div class="spots-text">${bezet}/${les.max_deelnemers} deelnemers${namen?' · '+namen:''}</div>
+      <div class="lesson-actions">
+        ${!isIn&&!vol&&!currentUser.is_admin?`<button class="btn btn-primary btn-sm" onclick="schrijfIn(${les.id})">Inschrijven</button>`:''}
+        ${isIn&&!currentUser.is_admin?`<button class="btn btn-danger btn-sm" onclick="schrijfUit(${les.id})">${late?'⚠ Uitschrijven (kost beurt)':'Uitschrijven'}</button>`:''}
+        ${currentUser.is_admin?`<button class="btn btn-sm" onclick="showAdminLes(${les.id})"><i class="ti ti-settings"></i> Beheren</button>`:''}
+      </div>
+    </div>`;
+  });
+  list.innerHTML=html;
+}
+
+async function schrijfIn(lesId) {
+  const gs=geldigheidsStatus(currentUser);
+  if (gs.status==='verlopen') return toast('Je lidmaatschap is verlopen. Neem contact op met de coach.','error');
+  if (currentUser.saldo<=0) return toast('Geen beurten meer op je kaart','error');
+  const {error:e1}=await sb.from('inschrijvingen').insert({les_id:lesId,lid_id:currentUser.id});
+  if (e1) return toast('Inschrijven mislukt: '+e1.message,'error');
+  const {error:e2}=await sb.from('leden').update({saldo:currentUser.saldo-1}).eq('id',currentUser.id);
+  if (e2) return toast('Saldo bijwerken mislukt','error');
+  currentUser.saldo--;
+  alleLeden=alleLeden.map(l=>l.id===currentUser.id?{...l,saldo:currentUser.saldo}:l);
+  updateSaldoBadge(); renderLessen();
+  toast('Ingeschreven! 1 beurt afgeschreven.','ok');
+}
+
+async function schrijfUit(lesId) {
+  const les=alleLessen.find(l=>l.id===lesId);
+  if (!les) return;
+  if (isLate(les)) {
+    openModal(`<h3>⚠ Late uitschrijving</h3>
+      <p style="font-size:14px;color:#888;line-height:1.6">Je schrijft je minder dan ${cancelMinuten} minuten voor aanvang uit. Er wordt toch een beurt afgeschreven.</p>
+      <div class="modal-actions">
+        <button class="btn btn-full" onclick="closeModal()">Annuleren</button>
+        <button class="btn btn-danger btn-full" onclick="doUitschrijven(${lesId},true)">Toch uitschrijven</button>
+      </div>`);
+  } else { doUitschrijven(lesId,false); }
+}
+
+async function doUitschrijven(lesId,metKosten) {
+  await sb.from('inschrijvingen').delete().eq('les_id',lesId).eq('lid_id',currentUser.id);
+  if (!metKosten) {
+    await sb.from('leden').update({saldo:currentUser.saldo+1}).eq('id',currentUser.id);
+    currentUser.saldo++;
+    alleLeden=alleLeden.map(l=>l.id===currentUser.id?{...l,saldo:currentUser.saldo}:l);
+    updateSaldoBadge();
+  }
+  closeModal(); renderLessen();
+  toast(metKosten?'Uitgeschreven. Beurt niet teruggegeven.':'Uitgeschreven. Beurt teruggegeven.','ok');
+}
+
+// ── MIJN ACCOUNT ──
+async function renderMijn() {
+  loader('mijn-content');
+  const {data:lid}=await sb.from('leden').select('*').eq('id',currentUser.id).single();
+  if (lid){currentUser={...currentUser,...lid};alleLeden=alleLeden.map(l=>l.id===lid.id?lid:l);updateSaldoBadge();}
+  const {data:inschrijvingen}=await sb.from('inschrijvingen').select('les_id, lessen(*)').eq('lid_id',currentUser.id);
+  const mijnLessen=(inschrijvingen||[]).map(i=>i.lessen).filter(Boolean).sort((a,b)=>(a.datum+a.tijd).localeCompare(b.datum+b.tijd));
+  const s=currentUser.saldo;
+  const gs=geldigheidsStatus(currentUser);
+  let geldigheidsHtml='';
+  if (gs.status==='verlopen') geldigheidsHtml=`<div class="danger-banner"><i class="ti ti-alert-circle"></i> ${gs.label}</div>`;
+  else if (gs.status==='bijna') geldigheidsHtml=`<div class="warning-banner"><i class="ti ti-alert-triangle"></i> ${gs.label}</div>`;
+  let geldigheidsInfo='';
+  if (currentUser.type==='abo'&&currentUser.abo_start&&currentUser.abo_einde){
+    geldigheidsInfo=`<div class="geldigheid-row"><span class="geldigheid-label">Startdatum</span><span>${formatDatum(currentUser.abo_start)}</span></div>
+      <div class="geldigheid-row"><span class="geldigheid-label">Einddatum</span><span>${formatDatum(currentUser.abo_einde)}</span></div>`;
+  } else if (currentUser.type==='strip'&&currentUser.strip_einde){
+    geldigheidsInfo=`<div class="geldigheid-row"><span class="geldigheid-label">Geldig t/m</span><span>${formatDatum(currentUser.strip_einde)}</span></div>`;
+  }
+  document.getElementById('mijn-content').innerHTML=`
+    <div class="stat-row">
+      <div class="stat-card"><div class="stat-num">${s}</div><div class="stat-lbl">beurten resterend</div></div>
+      <div class="stat-card"><div class="stat-num">${mijnLessen.length}</div><div class="stat-lbl">lessen ingepland</div></div>
+    </div>
+    ${geldigheidsHtml}
+    ${s<=2&&gs.status!=='verlopen'?`<div class="warning-banner"><i class="ti ti-alert-triangle"></i> Nog maar ${s} beurt${s===1?'':'en'} resterend.</div>`:''}
+    <div class="section-label">mijn geplande lessen</div>
+    ${mijnLessen.length?mijnLessen.map(les=>`
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div><div style="font-weight:500">${dagNaamVanDatum(les.datum)} ${formatDatum(les.datum)}</div>
+          <div style="font-size:12px;color:#888">Week ${weekNummer(les.datum)} · ${les.tijd.slice(0,5)} · ${les.duur} min</div></div>
+          <span class="tag tag-abo">ingeschreven</span>
+        </div>
+      </div>`).join(''):'<div class="card" style="color:#aaa;font-size:13px">Nog niet ingeschreven voor een les.</div>'}
+    <div class="section-label">lidmaatschap</div>
+    <div class="card">
+      <div class="member-row" style="padding:0;border:none">
+        <div class="member-avatar">${currentUser.initialen}</div>
+        <div class="member-info"><div class="member-name">${currentUser.naam}</div>
+        <div class="member-type">${currentUser.type==='abo'?'Abonnement':'Strippenkaart'}</div></div>
+        <span class="tag ${currentUser.type==='abo'?'tag-abo':'tag-strip'}">${currentUser.type==='abo'?'abo':'strip'}</span>
+      </div>${geldigheidsInfo}
+    </div>
+    <div style="margin-top:8px"><button class="btn btn-full" onclick="showPinWijzigen()">🔑 Pincode wijzigen</button></div>`;
+}
+
+function showPinWijzigen(){
+  openModal(`<h3>Pincode wijzigen</h3>
+    <div class="input-group"><label>Nieuwe pincode (4 cijfers)</label><input id="new-pin" type="password" inputmode="numeric" maxlength="4" placeholder="••••"></div>
+    <div class="input-group"><label>Herhaal pincode</label><input id="new-pin2" type="password" inputmode="numeric" maxlength="4" placeholder="••••"></div>
+    <div class="modal-actions">
+      <button class="btn btn-full" onclick="closeModal()">Annuleren</button>
+      <button class="btn btn-primary btn-full" onclick="slaaPinOp(${currentUser.id})">Opslaan</button>
+    </div>`);
+}
+
+async function slaaPinOp(lidId){
+  const p1=document.getElementById('new-pin').value;
+  const p2=document.getElementById('new-pin2').value;
+  if (!/^\d{4}$/.test(p1)) return toast('Pincode moet 4 cijfers zijn','error');
+  if (p1!==p2) return toast('Pincodes komen niet overeen','error');
+  await sb.from('leden').update({pin:p1}).eq('id',lidId);
+  if (currentUser.id===lidId) currentUser.pin=p1;
+  closeModal(); toast('Pincode gewijzigd','ok');
+}
+
+// ── BEHEER ──
+async function renderAdmin(){
+  loader('admin-content');
+  const {data:leden}=await sb.from('leden').select('*').order('naam');
+  if (leden) alleLeden=leden;
+  const {data:lessen}=await sb.from('lessen').select('*, inschrijvingen(lid_id)').order('datum').order('tijd');
+  if (lessen) alleLessen=lessen;
+
+  const ledenHtml=leden.filter(l=>!l.is_admin).map(lid=>{
+    const gs=geldigheidsStatus(lid);
+    let statusTag='';
+    if (gs.status==='verlopen') statusTag='<span class="tag tag-verlopen">verlopen</span>';
+    else if (gs.status==='bijna') statusTag=`<span class="tag tag-bijna">${gs.dagen}d</span>`;
+    const eindDatum=lid.type==='abo'?lid.abo_einde:lid.strip_einde;
+    return `<div class="member-row">
+      <div class="member-avatar">${lid.initialen}</div>
+      <div class="member-info">
+        <div class="member-name">${lid.naam} ${statusTag}</div>
+        <div class="member-type">${lid.type==='abo'?'Abonnement':'Strippenkaart'} · ${lid.saldo} beurten${eindDatum?' · t/m '+formatDatum(eindDatum):''}</div>
+      </div>
+      <div style="display:flex;gap:6px;flex-shrink:0">
+        <button class="btn btn-sm" onclick="showSaldoModal(${lid.id})">+ saldo</button>
+        <button class="btn btn-sm" onclick="showLidBeheer(${lid.id})"><i class="ti ti-pencil"></i></button>
+      </div>
+    </div>`;
+  }).join('');
+
+  let lessenHtml=''; let huidigWeek=null;
+  (lessen||[]).forEach(les=>{
+    const week=weekNummer(les.datum);
+    const weekKey=les.datum.slice(0,4)+'-W'+week;
+    if (weekKey!==huidigWeek){huidigWeek=weekKey;lessenHtml+=`<div class="week-header"><span class="week-badge">Week ${week}</span><div class="week-line"></div></div>`;}
+    const bezet=(les.inschrijvingen||[]).length;
+    lessenHtml+=`<div class="lesson-card">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div><div style="font-weight:500">${dagNaamVanDatum(les.datum)} ${formatDatum(les.datum)} — ${les.tijd.slice(0,5)}</div>
+        <div style="font-size:12px;color:#888">${bezet}/${les.max_deelnemers} deelnemers · ${les.duur} min</div></div>
+        <div style="display:flex;gap:6px">
+          <button class="btn btn-sm" onclick="showBewerkLes(${les.id})"><i class="ti ti-pencil"></i></button>
+          <button class="btn btn-sm btn-danger" onclick="verwijderLes(${les.id})"><i class="ti ti-trash"></i></button>
+        </div>
+      </div>
+      <div style="margin-top:8px">${(les.inschrijvingen||[]).map(i=>{const l=alleLeden.find(x=>x.id===i.lid_id);return l?`<span class="enrolled-chip">${l.naam}<button onclick="adminUitschrijven(${les.id},${l.id})">×</button></span>`:''}).join('')}</div>
+    </div>`;
+  });
+
+  const {data:inst}=await sb.from('instellingen').select('*').limit(1).single();
+  const cancelVal=inst?inst.cancel_minuten:60;
+
+  document.getElementById('admin-content').innerHTML=`
+    <div class="stat-row">
+      <div class="stat-card"><div class="stat-num">${leden.filter(l=>!l.is_admin).length}</div><div class="stat-lbl">leden</div></div>
+      <div class="stat-card"><div class="stat-num">${(lessen||[]).length}</div><div class="stat-lbl">lessen</div></div>
+    </div>
+    <div class="section-label">leden beheren</div>
+    <div class="card">${leden.filter(l=>!l.is_admin).length===0?'<div style="color:#aaa;font-size:13px;padding:4px 0">Nog geen leden toegevoegd.</div>':''}${ledenHtml}</div>
+    <div class="section-label">lessen beheren</div>
+    ${lessenHtml||'<div class="card" style="color:#aaa;font-size:13px">Nog geen lessen gepland.</div>'}
+    <button class="btn btn-primary btn-full" style="margin-top:12px;margin-bottom:20px" onclick="showNieuweLes()"><i class="ti ti-plus"></i> Nieuwe les toevoegen</button>
+    <div class="section-label">nieuw lid toevoegen</div>
+    <div class="card">
+      <div class="input-group"><label>Naam</label><input id="nl-naam" placeholder="Voornaam" autocapitalize="words" inputmode="text"></div>
+      <div class="input-group"><label>Type</label>
+        <select id="nl-type" onchange="toggleNieuwLidVelden()">
+          <option value="strip">Strippenkaart</option><option value="abo">Abonnement</option>
+        </select>
+      </div>
+      <div class="input-group"><label>Startbeurten</label><input id="nl-saldo" type="number" inputmode="numeric" value="10" min="1"></div>
+      <div id="nl-strip-velden">
+        <div class="input-group"><label>Vervaldatum strippenkaart (optioneel)</label><input id="nl-strip-einde" type="date"></div>
+      </div>
+      <div id="nl-abo-velden" style="display:none">
+        <div class="input-group"><label>Startdatum abonnement</label><input id="nl-abo-start" type="date" value="${vandaag()}"></div>
+        <div class="input-group"><label>Looptijd</label>
+          <select id="nl-abo-looptijd"><option value="1">1 maand</option><option value="3">3 maanden</option><option value="6">6 maanden</option><option value="12">12 maanden</option></select>
+        </div>
+      </div>
+      <div class="input-group"><label>Pincode (4 cijfers)</label><input id="nl-pin" type="password" inputmode="numeric" maxlength="4" placeholder="••••"></div>
+      <button class="btn btn-primary btn-full" onclick="voegLidToe()">Lid toevoegen</button>
+    </div>
+    <div class="section-label">instellingen</div>
+    <div class="card">
+      <div class="input-group"><label>Annuleringsgrens (minuten voor aanvang)</label>
+        <input id="set-cancel" type="number" inputmode="numeric" value="${cancelVal}" min="0">
+      </div>
+      <button class="btn btn-full" onclick="slaInstellingenOp()">Opslaan</button>
+    </div>`;
+}
+
+function toggleNieuwLidVelden(){
+  const t=document.getElementById('nl-type').value;
+  document.getElementById('nl-strip-velden').style.display=t==='strip'?'block':'none';
+  document.getElementById('nl-abo-velden').style.display=t==='abo'?'block':'none';
+}
+
+async function voegLidToe(){
+  const naam=document.getElementById('nl-naam').value.trim();
+  const type=document.getElementById('nl-type').value;
+  const saldo=parseInt(document.getElementById('nl-saldo').value)||10;
+  const pin=document.getElementById('nl-pin').value;
+  if (!naam) return toast('Vul een naam in','error');
+  if (!/^\d{4}$/.test(pin)) return toast('Pincode moet 4 cijfers zijn','error');
+  const initialen=naam.substring(0,2).toUpperCase();
+  const nieuw={naam,initialen,type,saldo,pin,is_admin:false};
+  if (type==='strip'){const e=document.getElementById('nl-strip-einde').value;if(e)nieuw.strip_einde=e;}
+  else{const start=document.getElementById('nl-abo-start').value||vandaag();const l=parseInt(document.getElementById('nl-abo-looptijd').value);nieuw.abo_start=start;nieuw.abo_einde=voegMaandenToe(start,l);}
+  const {error}=await sb.from('leden').insert(nieuw);
+  if (error) return toast('Fout: '+error.message,'error');
+  document.getElementById('nl-naam').value='';document.getElementById('nl-pin').value='';
+  const {data}=await sb.from('leden').select('*').order('naam');
+  if(data)alleLeden=data;
+  renderAdmin(); toast(`${naam} toegevoegd!`,'ok');
+}
+
+function showSaldoModal(lidId){
+  const lid=alleLeden.find(l=>l.id===lidId);
+  openModal(`<h3>Saldo bijwerken — ${lid.naam}</h3>
+    <p style="font-size:14px;color:#888;margin-bottom:12px">Huidig saldo: <strong>${lid.saldo} beurten</strong></p>
+    <div class="input-group"><label>Beurten toevoegen</label><input id="saldo-add" type="number" inputmode="numeric" value="10" min="1" max="100"></div>
+    <div class="modal-actions">
+      <button class="btn btn-full" onclick="closeModal()">Annuleren</button>
+      <button class="btn btn-primary btn-full" onclick="doeAddSaldo(${lidId})">Toevoegen</button>
+    </div>`);
+}
+
+async function doeAddSaldo(lidId){
+  const n=parseInt(document.getElementById('saldo-add').value);
+  if (!n||n<1) return toast('Vul een geldig aantal in','error');
+  const lid=alleLeden.find(l=>l.id===lidId);
+  const nieuwSaldo=lid.saldo+n;
+  await sb.from('leden').update({saldo:nieuwSaldo}).eq('id',lidId);
+  if (currentUser.id===lidId){currentUser.saldo=nieuwSaldo;updateSaldoBadge();}
+  closeModal(); renderAdmin(); toast(`${n} beurten toegevoegd aan ${lid.naam}`,'ok');
+}
+
+function showLidBeheer(lidId){
+  const lid=alleLeden.find(l=>l.id===lidId);
+  const stripEinde=lid.type==='strip'?(lid.strip_einde||''):'';
+  const aboStart=lid.type==='abo'?(lid.abo_start||vandaag()):'';
+  openModal(`<h3>${lid.naam} — beheren</h3>
+    <div class="input-group"><label>Type</label>
+      <select id="be-type" onchange="toggleBeheerVelden()">
+        <option value="strip" ${lid.type==='strip'?'selected':''}>Strippenkaart</option>
+        <option value="abo" ${lid.type==='abo'?'selected':''}>Abonnement</option>
+      </select>
+    </div>
+    <div id="be-strip-velden" style="${lid.type==='strip'?'':'display:none'}">
+      <div class="input-group"><label>Vervaldatum strippenkaart</label><input id="be-strip-einde" type="date" value="${stripEinde}"></div>
+    </div>
+    <div id="be-abo-velden" style="${lid.type==='abo'?'':'display:none'}">
+      <div class="input-group"><label>Startdatum</label><input id="be-abo-start" type="date" value="${aboStart}"></div>
+      <div class="input-group"><label>Looptijd</label>
+        <select id="be-abo-looptijd"><option value="1">1 maand</option><option value="3">3 maanden</option><option value="6">6 maanden</option><option value="12">12 maanden</option></select>
+      </div>
+      ${lid.abo_einde?`<p style="font-size:12px;color:#888;margin-bottom:8px">Huidig einde: <strong>${formatDatum(lid.abo_einde)}</strong></p>`:''}
+    </div>
+    <div class="input-group"><label>Pin resetten (leeg = niet wijzigen)</label>
+      <input id="be-pin" type="password" inputmode="numeric" maxlength="4" placeholder="Nieuwe pin (optioneel)">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-full" onclick="closeModal()">Annuleren</button>
+      <button class="btn btn-primary btn-full" onclick="slaLidBeheerOp(${lidId})">Opslaan</button>
+    </div>`);
+}
+
+function toggleBeheerVelden(){
+  const t=document.getElementById('be-type').value;
+  document.getElementById('be-strip-velden').style.display=t==='strip'?'block':'none';
+  document.getElementById('be-abo-velden').style.display=t==='abo'?'block':'none';
+}
+
+async function slaLidBeheerOp(lidId){
+  const type=document.getElementById('be-type').value;
+  const update={type};
+  if (type==='strip'){
+    update.strip_einde=document.getElementById('be-strip-einde').value||null;
+    update.abo_start=null;update.abo_einde=null;
+  } else {
+    const start=document.getElementById('be-abo-start').value||vandaag();
+    const l=parseInt(document.getElementById('be-abo-looptijd').value);
+    update.abo_start=start;update.abo_einde=voegMaandenToe(start,l);update.strip_einde=null;
+  }
+  const pin=document.getElementById('be-pin').value;
+  if (pin){if(!/^\d{4}$/.test(pin))return toast('Pincode moet 4 cijfers zijn','error');update.pin=pin;}
+  await sb.from('leden').update(update).eq('id',lidId);
+  const {data}=await sb.from('leden').select('*').order('naam');
+  if(data)alleLeden=data;
+  closeModal();renderAdmin();toast('Lid bijgewerkt','ok');
+}
+
+async function slaInstellingenOp(){
+  const n=parseInt(document.getElementById('set-cancel').value)||60;
+  cancelMinuten=n;
+  await sb.from('instellingen').update({cancel_minuten:n}).eq('id',1);
+  toast('Instellingen opgeslagen','ok');
+}
+
+function showNieuweLes(){
+  openModal(`<h3>Nieuwe les toevoegen</h3>
+    <div class="input-group"><label>Datum</label><input id="nl-datum" type="date" oninput="autoVulDag()" onchange="autoVulDag()"></div>
+    <div class="input-group"><label>Dag (automatisch)</label><input id="nl-dag-toon" readonly style="background:#f5f5f7;color:#888" placeholder="Kies eerst een datum"></div>
+    <div class="input-group"><label>Tijd</label><input id="nl-tijd" type="time" value="19:45" oninput="updateEindtijd('nl')" onchange="updateEindtijd('nl')"></div>
+    <div class="input-group"><label>Duur (minuten)</label><input id="nl-duur" type="number" inputmode="numeric" value="90" min="15" max="180" oninput="updateEindtijd('nl')" onchange="updateEindtijd('nl')"></div>
+    <div class="input-group"><label>Eindtijd</label><input id="nl-eindtijd" readonly style="background:#f5f5f7;color:#888" value="21:15"></div>
+    <div class="input-group"><label>Max deelnemers</label><input id="nl-max" type="number" inputmode="numeric" value="16" min="1" max="30"></div>
+    <div class="modal-actions">
+      <button class="btn btn-full" onclick="closeModal()">Annuleren</button>
+      <button class="btn btn-primary btn-full" onclick="voegLesToe()">Toevoegen</button>
+    </div>`);
+}
+
+function autoVulDag(){
+  const datum=document.getElementById('nl-datum').value;
+  document.getElementById('nl-dag-toon').value=datum?dagNaamVanDatum(datum):'';
+}
+
+async function voegLesToe(){
+  const datum=document.getElementById('nl-datum').value;
+  const tijd=document.getElementById('nl-tijd').value;
+  const duur=parseInt(document.getElementById('nl-duur').value)||90;
+  const max=parseInt(document.getElementById('nl-max').value)||16;
+  if (!datum||!tijd) return toast('Vul datum en tijd in','error');
+  const dag=dagNaamVanDatum(datum);
+  const {error}=await sb.from('lessen').insert({dag,datum,tijd,duur,max_deelnemers:max});
+  if (error) return toast('Fout: '+error.message,'error');
+  closeModal();renderAdmin();toast('Les toegevoegd','ok');
+}
+
+function berekenEindtijd(tijd, duur) {
+  if (!tijd || !duur) return '';
+  const [u, m] = tijd.split(':').map(Number);
+  const totaal = u * 60 + m + parseInt(duur);
+  const eu = Math.floor(totaal / 60) % 24;
+  const em = totaal % 60;
+  return `${String(eu).padStart(2,'0')}:${String(em).padStart(2,'0')}`;
+}
+
+function updateEindtijd(prefix) {
+  const tijd = document.getElementById(prefix+'-tijd')?.value;
+  const duur = document.getElementById(prefix+'-duur')?.value;
+  const el = document.getElementById(prefix+'-eindtijd');
+  if (el) el.value = berekenEindtijd(tijd, duur);
+}
+
+function showBewerkLes(lesId){
+  const les=alleLessen.find(l=>l.id===lesId);
+  if (!les) return;
+  openModal(`<h3>Les bewerken</h3>
+    <div class="input-group"><label>Datum</label>
+      <input id="bw-datum" type="date" value="${les.datum}" oninput="bewerkAutoVulDag()" onchange="bewerkAutoVulDag()">
+    </div>
+    <div class="input-group"><label>Dag (automatisch)</label>
+      <input id="bw-dag-toon" readonly style="background:#f5f5f7;color:#888" value="${dagNaamVanDatum(les.datum)}">
+    </div>
+    <div class="input-group"><label>Tijd</label>
+      <input id="bw-tijd" type="time" value="${les.tijd.slice(0,5)}" oninput="updateEindtijd('bw')" onchange="updateEindtijd('bw')">
+    </div>
+    <div class="input-group"><label>Duur (minuten)</label>
+      <input id="bw-duur" type="number" inputmode="numeric" value="${les.duur}" min="15" max="180" oninput="updateEindtijd('bw')" onchange="updateEindtijd('bw')">
+    </div>
+    <div class="input-group"><label>Eindtijd</label>
+      <input id="bw-eindtijd" readonly style="background:#f5f5f7;color:#888" value="${berekenEindtijd(les.tijd.slice(0,5), les.duur)}">
+    </div>
+    <div class="input-group"><label>Max deelnemers</label>
+      <input id="bw-max" type="number" inputmode="numeric" value="${les.max_deelnemers}" min="1" max="30">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-full" onclick="closeModal()">Annuleren</button>
+      <button class="btn btn-primary btn-full" onclick="slaLesOp(${lesId})">Opslaan</button>
+    </div>`);
+}
+
+function bewerkAutoVulDag(){
+  const datum=document.getElementById('bw-datum').value;
+  document.getElementById('bw-dag-toon').value=datum?dagNaamVanDatum(datum):'';
+}
+
+async function slaLesOp(lesId){
+  const datum=document.getElementById('bw-datum').value;
+  const tijd=document.getElementById('bw-tijd').value;
+  const duur=parseInt(document.getElementById('bw-duur').value)||90;
+  const max=parseInt(document.getElementById('bw-max').value)||16;
+  if (!datum||!tijd) return toast('Vul datum en tijd in','error');
+  const dag=dagNaamVanDatum(datum);
+  const {error}=await sb.from('lessen').update({dag,datum,tijd,duur,max_deelnemers:max}).eq('id',lesId);
+  if (error) return toast('Opslaan mislukt: '+error.message,'error');
+  closeModal(); renderAdmin(); renderLessen();
+  toast('Les bijgewerkt','ok');
+}
+
+async function verwijderLes(lesId){
+  if (!confirm('Les verwijderen?')) return;
+  await sb.from('lessen').delete().eq('id',lesId);
+  renderAdmin();toast('Les verwijderd','');
+}
+
+async function adminUitschrijven(lesId,lidId){
+  await sb.from('inschrijvingen').delete().eq('les_id',lesId).eq('lid_id',lidId);
+  const lid=alleLeden.find(l=>l.id===lidId);
+  if (lid){await sb.from('leden').update({saldo:lid.saldo+1}).eq('id',lidId);lid.saldo++;}
+  renderAdmin();toast('Uitgeschreven, beurt teruggegeven','ok');
+}
+
+async function showAdminLes(lesId){
+  const {data:les}=await sb.from('lessen').select('*, inschrijvingen(lid_id)').eq('id',lesId).single();
+  const ingeschreven=les.inschrijvingen||[];
+  const nietIn=alleLeden.filter(l=>!l.is_admin&&!ingeschreven.some(i=>i.lid_id===l.id));
+  openModal(`<h3>${dagNaamVanDatum(les.datum)} ${formatDatum(les.datum)} — ${les.tijd.slice(0,5)}</h3>
+    <p style="font-size:13px;color:#888;margin-bottom:12px">Week ${weekNummer(les.datum)} · ${ingeschreven.length}/${les.max_deelnemers} deelnemers</p>
+    ${ingeschreven.length?`<div style="margin-bottom:12px">${ingeschreven.map(i=>{const l=alleLeden.find(x=>x.id===i.lid_id);return l?`<span class="enrolled-chip">${l.naam}<button onclick="adminUitschrijven(${les.id},${l.id});closeModal()">×</button></span>`:''}).join('')}</div>`:'<p style="font-size:13px;color:#888;margin-bottom:12px">Nog niemand ingeschreven.</p>'}
+    ${nietIn.length&&ingeschreven.length<les.max_deelnemers?`
+      <div class="input-group"><label>Lid inschrijven</label>
+        <select id="admin-lid-sel">${nietIn.map(l=>`<option value="${l.id}">${l.naam} (${l.saldo} beurten)</option>`).join('')}</select>
+      </div>
+      <button class="btn btn-primary" style="width:100%;margin-bottom:12px" onclick="adminInschrijven(${les.id})">Inschrijven</button>`:''}
+    <button class="btn btn-full" onclick="closeModal()">Sluiten</button>`);
+}
+
+async function adminInschrijven(lesId){
+  const lidId=parseInt(document.getElementById('admin-lid-sel').value);
+  const lid=alleLeden.find(l=>l.id===lidId);
+  if (lid.saldo<=0) return toast('Lid heeft geen beurten meer','error');
+  await sb.from('inschrijvingen').insert({les_id:lesId,lid_id:lidId});
+  await sb.from('leden').update({saldo:lid.saldo-1}).eq('id',lidId);
+  lid.saldo--;
+  closeModal();renderAdmin();toast(`${lid.naam} ingeschreven`,'ok');
+}
+
+async function renderProefles() {
+  loader('proefles-content');
+  const {data:aanvragen} = await sb
+    .from('proefles_aanvragen')
+    .select('*, lessen(dag, datum, tijd)')
+    .order('aangemaakt_op', {ascending: false});
+
+  const nieuw = (aanvragen||[]).filter(a=>a.status==='nieuw');
+  const bevestigd = (aanvragen||[]).filter(a=>a.status==='bevestigd');
+  const afgewezen = (aanvragen||[]).filter(a=>a.status==='afgewezen');
+
+  function aanvraagKaart(a, toonActies) {
+    const les = a.lessen;
+    const lesInfo = les ? `${dagNaamVanDatum(les.datum)} ${formatDatum(les.datum)} · ${les.tijd.slice(0,5)}` : 'Les niet gevonden';
+    return `<div class="card" style="margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px">
+        <div>
+          <div style="font-weight:500;font-size:15px">${a.naam}</div>
+          <div style="font-size:12px;color:#888;margin-top:2px">${lesInfo}</div>
+        </div>
+        <span class="tag ${a.status==='nieuw'?'tag-strip':a.status==='bevestigd'?'tag-abo':'tag-verlopen'}">${a.status}</span>
+      </div>
+      <div style="font-size:13px;color:#555;margin-bottom:4px"><i class="ti ti-phone" style="font-size:13px"></i> ${a.telefoon}</div>
+      <div style="font-size:13px;color:#555;margin-bottom:${a.opmerking?'4px':'0'}"><i class="ti ti-mail" style="font-size:13px"></i> ${a.email}</div>
+      ${a.opmerking?`<div style="font-size:12px;color:#888;margin-top:4px;font-style:italic">"${a.opmerking}"</div>`:''}
+      ${toonActies?`<div style="display:flex;gap:8px;margin-top:12px">
+        <button class="btn btn-primary btn-sm btn-full" onclick="updateAanvraag(${a.id},'bevestigd')">✓ Bevestigen</button>
+        <button class="btn btn-danger btn-sm btn-full" onclick="updateAanvraag(${a.id},'afgewezen')">✗ Afwijzen</button>
+      </div>`:''}
+    </div>`;
+  }
+
+  document.getElementById('proefles-content').innerHTML = `
+    <div class="stat-row">
+      <div class="stat-card"><div class="stat-num">${nieuw.length}</div><div class="stat-lbl">nieuw</div></div>
+      <div class="stat-card"><div class="stat-num">${bevestigd.length}</div><div class="stat-lbl">bevestigd</div></div>
+      <div class="stat-card"><div class="stat-num">${afgewezen.length}</div><div class="stat-lbl">afgewezen</div></div>
+    </div>
+    ${nieuw.length?`<div class="section-label">Nieuwe aanvragen</div>${nieuw.map(a=>aanvraagKaart(a,true)).join('')}`:''}
+    ${bevestigd.length?`<div class="section-label">Bevestigd</div>${bevestigd.map(a=>aanvraagKaart(a,false)).join('')}`:''}
+    ${afgewezen.length?`<div class="section-label">Afgewezen</div>${afgewezen.map(a=>aanvraagKaart(a,false)).join('')}`:''}
+    ${!aanvragen||!aanvragen.length?'<div class="card" style="color:#aaa;font-size:13px;text-align:center;padding:32px">Nog geen proefles-aanvragen</div>':''}`;
+}
+
+async function updateAanvraag(id, status) {
+  await sb.from('proefles_aanvragen').update({status}).eq('id',id);
+  renderProefles();
+  toast(status==='bevestigd'?'Aanvraag bevestigd':'Aanvraag afgewezen', status==='bevestigd'?'ok':'');
+}
+
+function openModal(html){document.getElementById('modal-content').innerHTML=html;document.getElementById('modal-overlay').classList.add('open');}
+function closeModal(){document.getElementById('modal-overlay').classList.remove('open');}
+</script>
+</body>
+</html>

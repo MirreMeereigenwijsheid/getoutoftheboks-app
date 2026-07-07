@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Proefles boeken – Get Out of the Boks</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f7; color: #1a1a1a; min-height: 100vh; }
+.wrap { max-width: 480px; margin: 0 auto; padding: 32px 20px 60px; }
+
+.logo { text-align: center; margin-bottom: 32px; }
+.logo-gloves { font-size: 44px; margin-bottom: 8px; }
+.logo-brand { font-size: 24px; font-weight: 800; color: #1a1a1a; line-height: 1.1; }
+.logo-brand span { color: #e63946; }
+.logo-tagline { font-size: 12px; color: #aaa; margin-top: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+h2 { font-size: 20px; font-weight: 600; margin-bottom: 6px; }
+.intro { font-size: 14px; color: #666; margin-bottom: 24px; line-height: 1.5; }
+
+.card { background: white; border-radius: 14px; border: 0.5px solid #e0e0e0; padding: 20px; margin-bottom: 16px; }
+
+.section-label { font-size: 11px; font-weight: 600; color: #888; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px; }
+
+.les-optie { display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 12px; border: 1.5px solid #e0e0e0; margin-bottom: 8px; cursor: pointer; transition: border-color 0.15s; }
+.les-optie:hover { border-color: #e63946; }
+.les-optie.geselecteerd { border-color: #e63946; background: #fff5f5; }
+.les-optie input[type=radio] { accent-color: #e63946; width: 18px; height: 18px; flex-shrink: 0; }
+.les-optie-info { flex: 1; }
+.les-optie-dag { font-size: 15px; font-weight: 500; }
+.les-optie-detail { font-size: 12px; color: #888; margin-top: 2px; }
+.les-optie-plekken { font-size: 12px; font-weight: 500; color: #2d9b6e; white-space: nowrap; }
+.les-optie-plekken.weinig { color: #d4a017; }
+
+.input-group { margin-bottom: 14px; }
+.input-group label { display: block; font-size: 12px; color: #888; margin-bottom: 4px; }
+.input-group input, .input-group textarea {
+  width: 100%; padding: 11px 13px; border-radius: 10px;
+  border: 0.5px solid #ccc; background: white; color: #1a1a1a;
+  font-family: inherit; font-size: 16px; -webkit-appearance: none;
+}
+.input-group textarea { resize: vertical; min-height: 80px; }
+.input-group input:focus, .input-group textarea:focus { outline: none; border-color: #e63946; box-shadow: 0 0 0 3px rgba(230,57,70,0.1); }
+
+.btn-submit { width: 100%; padding: 14px; background: #e63946; color: white; border: none; border-radius: 12px; font-size: 16px; font-weight: 600; cursor: pointer; font-family: inherit; margin-top: 4px; }
+.btn-submit:active { transform: scale(0.98); }
+.btn-submit:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.succes { text-align: center; padding: 40px 20px; }
+.succes-icon { font-size: 56px; margin-bottom: 16px; }
+.succes h2 { font-size: 22px; font-weight: 700; margin-bottom: 8px; }
+.succes p { font-size: 14px; color: #666; line-height: 1.6; }
+
+.loader { text-align: center; padding: 32px; color: #888; font-size: 14px; }
+.spinner { width: 28px; height: 28px; border: 3px solid #e0e0e0; border-top-color: #e63946; border-radius: 50%; animation: spin 0.7s linear infinite; margin: 0 auto 12px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.geen-lessen { text-align: center; padding: 24px; color: #aaa; font-size: 14px; }
+
+.disclaimer { font-size: 12px; color: #aaa; text-align: center; margin-top: 16px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="logo">
+    <div class="logo-gloves">🥊</div>
+    <div class="logo-brand">Get Out<br><span>of the Boks</span></div>
+    <div class="logo-tagline">Bokstherapie · Klarenbeek</div>
+  </div>
+
+  <div id="formulier">
+    <h2>Proefles boeken</h2>
+    <p class="intro">Kies een beschikbare les, vul je gegevens in en we nemen contact met je op ter bevestiging.</p>
+
+    <div class="card">
+      <div class="section-label">Kies een les</div>
+      <div id="lessen-lijst"><div class="loader"><div class="spinner"></div>Lessen laden...</div></div>
+    </div>
+
+    <div class="card">
+      <div class="section-label">Jouw gegevens</div>
+      <div class="input-group"><label>Naam *</label><input id="pf-naam" type="text" autocapitalize="words" placeholder="Voornaam en achternaam"></div>
+      <div class="input-group"><label>Telefoonnummer *</label><input id="pf-tel" type="tel" inputmode="tel" placeholder="06 12345678"></div>
+      <div class="input-group"><label>E-mailadres *</label><input id="pf-email" type="email" inputmode="email" placeholder="naam@email.nl"></div>
+      <div class="input-group"><label>Opmerking (optioneel)</label><textarea id="pf-opmerking" placeholder="Bijv. blessures, vragen of wensen..."></textarea></div>
+    </div>
+
+    <button class="btn-submit" id="verzend-btn" onclick="verzendAanvraag()">Proefles aanvragen</button>
+    <p class="disclaimer">Je gegevens worden alleen gebruikt voor de bevestiging van je proefles en niet gedeeld met derden.</p>
+  </div>
+
+  <div id="succes-scherm" style="display:none" class="succes">
+    <div class="succes-icon">🎉</div>
+    <h2>Aanvraag ontvangen!</h2>
+    <p>Bedankt <span id="succes-naam"></span>! We nemen zo snel mogelijk contact met je op ter bevestiging van je proefles.</p>
+    <p style="margin-top:12px">Tot snel in de boks! 🥊</p>
+  </div>
+</div>
+
+<script>
+const SUPABASE_URL = 'https://npdznujmtwhxgwqaiepn.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5wZHpudWptdHdoeGd3cWFpZXBuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMyNTE3MjksImV4cCI6MjA5ODgyNzcyOX0.B4G6Dwmd-U2GvhMyxgLNZPpDM7-8oabfw1v0AyUyIEs';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const DAGEN_NL = ['Zondag','Maandag','Dinsdag','Woensdag','Donderdag','Vrijdag','Zaterdag'];
+const MAX_PROEFLES_PER_LES = 2;
+
+function dagNaam(datum) { return DAGEN_NL[new Date(datum+'T12:00:00').getDay()]; }
+function weekNr(datum) {
+  const d = new Date(datum+'T12:00:00');
+  const start = new Date(d.getFullYear(),0,1);
+  const dag = d.getDay()===0?7:d.getDay();
+  const startDag = start.getDay()===0?7:start.getDay();
+  return Math.ceil((Math.floor((d-start)/86400000)+1+startDag-1)/7);
+}
+function formatDatum(datum) { const [y,m,d]=datum.split('-'); return `${d}-${m}-${y}`; }
+function berekenEindtijd(tijd, duur) {
+  const [u,m]=tijd.split(':').map(Number);
+  const tot=u*60+m+parseInt(duur);
+  return `${String(Math.floor(tot/60)%24).padStart(2,'0')}:${String(tot%60).padStart(2,'0')}`;
+}
+
+let geselecteerdeLes = null;
+
+async function laadLessen() {
+  const vandaag = new Date().toISOString().slice(0,10);
+
+  // Haal toekomstige lessen op met inschrijvingen en proefles-aanvragen
+  const {data:lessen} = await sb
+    .from('lessen')
+    .select('*, inschrijvingen(lid_id)')
+    .gte('datum', vandaag)
+    .order('datum').order('tijd');
+
+  const {data:aanvragen} = await sb
+    .from('proefles_aanvragen')
+    .select('les_id, status')
+    .neq('status', 'afgewezen');
+
+  const lijst = document.getElementById('lessen-lijst');
+
+  if (!lessen || !lessen.length) {
+    lijst.innerHTML = '<div class="geen-lessen">Er zijn momenteel geen lessen beschikbaar. Probeer het later opnieuw.</div>';
+    return;
+  }
+
+  // Filter lessen waar nog proefles-plekken vrij zijn
+  const beschikbaar = lessen.filter(les => {
+    const aantalProef = (aanvragen||[]).filter(a => a.les_id === les.id).length;
+    return aantalProef < MAX_PROEFLES_PER_LES;
+  });
+
+  if (!beschikbaar.length) {
+    lijst.innerHTML = '<div class="geen-lessen">Alle lessen zijn momenteel vol voor proeflessen. Neem contact op voor meer informatie.</div>';
+    return;
+  }
+
+  lijst.innerHTML = beschikbaar.map(les => {
+    const bezet = (les.inschrijvingen||[]).length;
+    const aantalProef = (aanvragen||[]).filter(a => a.les_id === les.id).length;
+    const proefVrij = MAX_PROEFLES_PER_LES - aantalProef;
+    const eindtijd = berekenEindtijd(les.tijd.slice(0,5), les.duur);
+    return `<div class="les-optie" onclick="selecteerLes(${les.id}, this)">
+      <input type="radio" name="les" value="${les.id}">
+      <div class="les-optie-info">
+        <div class="les-optie-dag">Week ${weekNr(les.datum)} · ${dagNaam(les.datum)} ${formatDatum(les.datum)}</div>
+        <div class="les-optie-detail">${les.tijd.slice(0,5)} – ${eindtijd} · ${les.duur} min</div>
+      </div>
+      <div class="les-optie-plekken ${proefVrij===1?'weinig':''}">${proefVrij} proefplek${proefVrij===1?'':'ken'}</div>
+    </div>`;
+  }).join('');
+}
+
+function selecteerLes(lesId, el) {
+  geselecteerdeLes = lesId;
+  document.querySelectorAll('.les-optie').forEach(e => e.classList.remove('geselecteerd'));
+  el.classList.add('geselecteerd');
+  el.querySelector('input[type=radio]').checked = true;
+}
+
+async function verzendAanvraag() {
+  const naam = document.getElementById('pf-naam').value.trim();
+  const tel = document.getElementById('pf-tel').value.trim();
+  const email = document.getElementById('pf-email').value.trim();
+  const opmerking = document.getElementById('pf-opmerking').value.trim();
+
+  if (!geselecteerdeLes) return alert('Kies eerst een les.');
+  if (!naam) return alert('Vul je naam in.');
+  if (!tel) return alert('Vul je telefoonnummer in.');
+  if (!email || !email.includes('@')) return alert('Vul een geldig e-mailadres in.');
+
+  const btn = document.getElementById('verzend-btn');
+  btn.disabled = true;
+  btn.textContent = 'Bezig...';
+
+  const {error} = await sb.from('proefles_aanvragen').insert({
+    les_id: geselecteerdeLes,
+    naam, telefoon: tel, email, opmerking: opmerking || null
+  });
+
+  if (error) {
+    btn.disabled = false;
+    btn.textContent = 'Proefles aanvragen';
+    alert('Er is iets misgegaan. Probeer het opnieuw.');
+    return;
+  }
+
+  document.getElementById('succes-naam').textContent = naam.split(' ')[0];
+  document.getElementById('formulier').style.display = 'none';
+  document.getElementById('succes-scherm').style.display = 'block';
+}
+
+laadLessen();
+</script>
+</body>
+</html>
